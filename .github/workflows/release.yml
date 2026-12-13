@@ -48,6 +48,7 @@ jobs:
           makensis /V4 desktop\src-tauri\installer.nsi
 
       - name: Upload Windows Setup to Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: target/installer/*.exe
@@ -111,6 +112,7 @@ jobs:
           /tmp/appimagetool --appimage-extract-and-run target/AppDir target/urpwallet-x86_64.AppImage
 
       - name: Upload Linux Packages to Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: |
@@ -185,6 +187,7 @@ jobs:
             "$APP_DIR" || (hdiutil create -volname "urpwallet" -srcfolder "$APP_DIR" -ov -format UDZO urpwallet-macOS.dmg)
 
       - name: Upload macOS Packages to Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: |
@@ -212,7 +215,9 @@ jobs:
           targets: aarch64-linux-android, armv7-linux-androideabi, x86_64-linux-android
 
       - name: Install cargo-ndk
-        uses: taiki-e/install-action@cargo-ndk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
 
       - name: Build Android native core & UniFFI bindings
         run: |
@@ -226,6 +231,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk ../urpwallet-android.apk
 
       - name: Upload Android APK to Release
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           files: urpwallet-android.apk
@@ -233,6 +239,7 @@ jobs:
   # CHECKSUM: Single Consolidated sha256.sum
   checksum:
     name: Generate Checksum
+    if: startsWith(github.ref, 'refs/tags/')
     needs: [build-windows, build-linux, build-macos, build-android]
     runs-on: ubuntu-latest
     steps:
