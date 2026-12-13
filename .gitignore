@@ -1,0 +1,22 @@
+# Rust / Cargo
+/target/
+**/*.rs.bk
+
+# Android / Gradle
+/android/.gradle/
+/android/local.properties
+/android/app/build/
+/android/build/
+/android/.idea/
+/android/**/*.iml
+
+# UniFFI generated artifacts (rebuilt via cargo-ndk + uniffi-bindgen)
+# Note: keep jniLibs/.gitkeep if desired
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
