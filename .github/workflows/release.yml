@@ -91,7 +91,7 @@ jobs:
 
       - name: Build AppImage (.AppImage)
         run: |
-          mkdir -p target/AppDir/usr/bin target/AppDir/usr/share/applications target/AppDir/usr/share/icons/hicolor/scalable/apps target/AppDir/usr/share/icons/hicolor/256x256/apps
+          mkdir -p target/AppDir/usr/bin target/AppDir/usr/lib target/AppDir/usr/share/applications target/AppDir/usr/share/icons/hicolor/scalable/apps target/AppDir/usr/share/icons/hicolor/256x256/apps
           cp target/release/urpwallet target/AppDir/usr/bin/urpwallet
           cp desktop/src-tauri/urpwallet.desktop target/AppDir/urpwallet.desktop
           cp desktop/src-tauri/urpwallet.desktop target/AppDir/usr/share/applications/urpwallet.desktop
@@ -100,9 +100,24 @@ jobs:
           cp desktop/src-tauri/assets/icon-256.png target/AppDir/urpwallet.png
           ln -sf urpwallet.png target/AppDir/.DirIcon
 
+          # Bundle dlopen'd tray indicator libraries so the AppImage runs on distros
+          # (e.g. Arch Linux) that do not ship libayatana-appindicator3 by default.
+          for lib in \
+            libayatana-appindicator3.so.1 \
+            libayatana-indicator3.so.7 \
+            libayatana-ido3-0.4.so.0 \
+            libdbusmenu-gtk3.so.4 \
+            libdbusmenu-glib.so.4; do
+            src="$(ldconfig -p | awk -v name="$lib" '$1 == name && $2 ~ /x86-64/ {print $NF; exit}')"
+            if [ -n "$src" ] && [ -f "$src" ]; then
+              cp -L "$src" "target/AppDir/usr/lib/$lib"
+            fi
+          done
+
           cat << 'EOF' > target/AppDir/AppRun
           #!/bin/sh
           HERE="$(dirname "$(readlink -f "${0}")")"
+          export LD_LIBRARY_PATH="${HERE}/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           exec "${HERE}/usr/bin/urpwallet" "$@"
           EOF
           chmod +x target/AppDir/AppRun

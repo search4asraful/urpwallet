@@ -1,6 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::sync::{Arc, Mutex};
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, Mutex,
+};
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
@@ -51,6 +54,9 @@ fn main() {
     let update_for_setup = update_info.clone();
 
     let db_for_window = db.clone();
+    let has_tray = Arc::new(AtomicBool::new(false));
+    let has_tray_for_setup = has_tray.clone();
+    let has_tray_for_window = has_tray.clone();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
@@ -96,7 +102,7 @@ fn main() {
             let db_menu = db_for_setup.clone();
             let cron_menu = cron_for_setup.clone();
 
-            let _tray = TrayIconBuilder::new()
+            match TrayIconBuilder::new()
                 .icon(tray_icon)
                 .tooltip("urpwallet — Personal Finance")
                 .menu(&menu)
@@ -132,7 +138,17 @@ fn main() {
                         show_main_window(tray.app_handle());
                     }
                 })
-                .build(app)?;
+                .build(app)
+            {
+                Ok(_tray) => {
+                    has_tray_for_setup.store(true, Ordering::Relaxed);
+                }
+                Err(err) => {
+                    eprintln!(
+                        "Warning: system tray unavailable ({err}); continuing without tray icon"
+                    );
+                }
+            }
 
             // 3. Start persistent background cron service
             cron::start_cron_service(
@@ -153,7 +169,7 @@ fn main() {
                     .map(|v| v != "false")
                     .unwrap_or(true);
 
-                if minimize_to_tray {
+                if has_tray_for_window.load(Ordering::Relaxed) && minimize_to_tray {
                     api.prevent_close();
                     let _ = window.hide();
                     let _ = window.emit("window-hidden", "tray");
